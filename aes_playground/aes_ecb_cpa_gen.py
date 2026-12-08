@@ -22,11 +22,9 @@ while True:
         index = int(input("Index? "))
         length = int(input("Length? "))
         pt = flag[index:index+length]
-        # print(f"Key: {key}\n")
     else:
         break
 
     ct = cipher.encrypt(pad(pt, cipher.block_size))
-    # print(f"Result bin: {ct}")
     print(f"Result hex: {ct.hex()}\n")
 

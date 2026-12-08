@@ -5,7 +5,7 @@ import sys
 
 from pwn import process
 
-def decode(start_index, size):
+def decode(start_index: int, size: int):
     script_dir = Path(__file__).resolve().parent
     p = process([sys.executable, str(script_dir / "aes_ecb_cpa_gen.py")], cwd=str(script_dir))
     final_result = ''
@@ -17,7 +17,6 @@ def decode(start_index, size):
             p.sendlineafter(b'Length? ', b'1')
             p.recvuntil(b'Result hex: ')
             target_value = p.recvline().strip().decode()
-            # print(f'Flag hash on index {0}: {target_value}')
 
             for n in range(1, 256):
                 if chr(n) in '\n\r':
@@ -38,7 +37,6 @@ def decode(start_index, size):
         print(f'Final result: {final_result}')
     finally:
         p.close()
-
 
 if __name__ == "__main__":
     start_index = int(input("Select start index of flag: "))
