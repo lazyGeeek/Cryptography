@@ -14,6 +14,7 @@ while True:
     print("Choose an action?")
     print("1. Encrypt plaintext with static key")
     print("2. Encrypt part of flag")
+    print("3. Encrypt tail end of the flag")
     print("Other value to exit")
 
     if (choise := int(input("Choice? "))) == 1:
@@ -22,6 +23,9 @@ while True:
         index = int(input("Index? "))
         length = int(input("Length? "))
         pt = flag[index:index+length]
+    elif choise == 3:
+        length = int(input("Length? "))
+        pt = flag[-length:]
     else:
         break
 
