@@ -75,10 +75,73 @@ def decode_suffix(start_index: int, size: int):
     finally:
         p.close()
 
+def decode_preffix():
+    script_dir = Path(__file__).resolve().parent
+    p = process([sys.executable, str(script_dir / "aes_ecb_cpa_gen.py")], cwd=str(script_dir))
+    final_result = ''
+
+    try:
+        # Create text string to add to flag.
+        # Find the size of the block size
+        p.sendlineafter(b'Choice? ', b'4')
+        p.sendlineafter(b'Data? ', b'')
+        p.recvuntil(b'Result hex: ')
+        encrypted_flag = p.recvline().strip().decode()
+
+        # Using 16 characters as default block size
+        # Can add 1 to make calculation more accurate
+        pattern = '0' * 16
+        encrypted_pattern = ""
+
+        while len(pattern) < 256:
+            p.sendlineafter(b'Choice? ', b'1')
+            new_pattern = pattern + str('0' * 16)
+            p.sendlineafter(b'Data? ', new_pattern.encode())
+            p.recvuntil(b'Result hex: ')
+            encrypted_pattern = p.recvline().strip().decode()
+
+            if len(encrypted_pattern) > len(encrypted_flag):
+                break
+
+            pattern = new_pattern
+
+        pattern = pattern[:-1]
+        while len(pattern) > 0:
+            p.sendlineafter(b'Choice? ', b'4')
+            p.sendlineafter(b'Data? ', pattern.encode())
+            p.recvuntil(b'Result hex: ')
+            encrypted_flag = p.recvline().strip().decode()
+
+            for n in range(1, 128):
+                ch = chr(n)
+                if ch in '\n\r':
+                    continue
+
+                p.sendlineafter(b'Choice? ', b'1')
+                p.sendlineafter(b'Data? ', str(pattern + final_result + ch).encode())
+                p.recvuntil(b'Result hex: ')
+                encrypted_pattern = p.recvline().strip().decode()
+                tmp_flag = encrypted_flag[0:len(encrypted_pattern)]
+
+                if encrypted_pattern == tmp_flag:
+                    if ch != '\x01':
+                        final_result += ch
+                    break
+
+            pattern = pattern[:-1]
+
+        p.sendlineafter(b'Choice? ', b'0')
+        p.wait_for_close()
+
+        print(f'Final result: {final_result}')
+    finally:
+        p.close()
+
 if __name__ == "__main__":
     print("Select decode type")
     print("1. Random text")
     print("2. Suffix")
+    print("3. Preffix")
     decode_type = int(input("Choice: "))
     start_index = 0 # int(input("Select start index of flag: "))
     size = 50 # int(input("Select size of the flag: "))
@@ -87,6 +150,8 @@ if __name__ == "__main__":
         decode_random(start_index, size)
     elif decode_type == 2:
         decode_suffix(start_index, size)
+    elif decode_type == 3:
+        decode_preffix()
     else:
         print("Incorrect type. Exiting...")
 
