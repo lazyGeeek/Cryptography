@@ -75,7 +75,7 @@ def decode_suffix(start_index: int, size: int):
     finally:
         p.close()
 
-def decode_preffix():
+def decode_prefix():
     script_dir = Path(__file__).resolve().parent
     p = process([sys.executable, str(script_dir / "aes_ecb_cpa_gen.py")], cwd=str(script_dir))
     final_result = ''
@@ -156,7 +156,7 @@ def decode_preffix():
     finally:
         p.close()
 
-def decode_preffix_in_hex():
+def decode_prefix_in_hex():
     script_dir = Path(__file__).resolve().parent
     p = process([sys.executable, str(script_dir / "aes_ecb_cpa_gen.py")], cwd=str(script_dir))
     final_result = b''
@@ -229,8 +229,9 @@ if __name__ == "__main__":
     print("Select decode type")
     print("1. Random text")
     print("2. Suffix")
-    print("3. Preffix")
-    print("4. Preffix in hex")
+    print("3. Prefix")
+    print("4. Prefix in hex")
+
     decode_type = int(input("Choice: "))
     start_index = 0 # int(input("Select start index of flag: "))
     size = 50 # int(input("Select size of the flag: "))
@@ -240,9 +241,9 @@ if __name__ == "__main__":
     elif decode_type == 2:
         decode_suffix(start_index, size)
     elif decode_type == 3:
-        decode_preffix()
+        decode_prefix()
     elif decode_type == 4:
-        decode_preffix_in_hex()
+        decode_prefix_in_hex()
     else:
         print("Incorrect type. Exiting...")
 

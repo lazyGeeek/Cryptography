@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 
+from base64 import b64encode
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad
 from Crypto.Random import get_random_bytes
@@ -33,9 +34,10 @@ cipher = AES.new(key=key, mode=AES.MODE_ECB)
 db = TemporaryDB()
 # https://www.sqlite.org/lang_createtable.html
 db.execute("""CREATE TABLE secrets AS SELECT ? AS flag""", [flag])
+db.execute("""CREATE TABLE posts AS SELECT ? AS content""", [flag])
 
-@app.route("/", methods=["GET"])
-def challenge_get():
+@app.route("/random", methods=["GET"])
+def random_challenge_get():
     query = flask.request.args.get("query") or "'A'"
 
     try:
@@ -57,6 +59,45 @@ def challenge_get():
         <hr>
         <b>Query:</b> <pre>{sql}</pre><br>
         <b>Results:</b><pre>{ct.hex()}</pre>
+        </body></html>
+    """
+
+@app.route("/prefix", methods=["POST"])
+def prefix_challenge_post():
+    content = flask.request.form.get("content").encode('latin1')
+    db.execute("INSERT INTO posts VALUES (?)", [content])
+    return flask.redirect(flask.request.path)
+
+@app.route("/reset", methods=["POST"])
+def prefix_challenge_reset():
+    db.execute("DELETE FROM posts WHERE ROWID > 1")
+    return flask.redirect("/prefix")
+
+@app.route("/prefix", methods=["GET"])
+def prefix_challenge_get():
+    contents = []
+
+    for post in db.execute(
+        "SELECT content FROM posts ORDER BY ROWID DESC"
+    ).fetchall():
+        content = post["content"]
+
+        if content is None:
+            content = b""
+        elif isinstance(content, str):
+            content = content.encode("utf-8")
+
+        contents.append(content)
+
+    pt = b"|".join(contents)
+    ct = cipher.encrypt(pad(pt, cipher.block_size))
+
+    return f"""
+        <html><body>
+        <form method=post>Post a secret:<input type=text name=content><input type=submit value=Submit></form>
+        <form method=post action=reset><input type=submit value="Reset Database"></form>
+        <hr>
+        <b>Encrypted backup:</b><pre>{b64encode(ct).decode()}</pre>
         </body></html>
     """
 
