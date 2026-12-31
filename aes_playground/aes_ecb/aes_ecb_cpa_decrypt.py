@@ -156,11 +156,81 @@ def decode_preffix():
     finally:
         p.close()
 
+def decode_preffix_in_hex():
+    script_dir = Path(__file__).resolve().parent
+    p = process([sys.executable, str(script_dir / "aes_ecb_cpa_gen.py")], cwd=str(script_dir))
+    final_result = b''
+
+    try:
+        # Create text string to add to flag.
+        # Find the size of the block size
+        p.sendlineafter(b'Choice? ', b'5')
+        p.sendlineafter(b'Data? ', b'')
+        p.recvuntil(b'Result hex: ')
+        encrypted_flag = p.recvline().strip().decode()
+
+        flag_padding = 0
+        tmp_flag = encrypted_flag
+
+        while len(tmp_flag) <= len(encrypted_flag):
+            p.sendlineafter(b'Choice? ', b'5')
+            p.sendlineafter(b'Data? ', (b'0' * flag_padding).hex().encode())
+            p.recvuntil(b'Result hex: ')
+            tmp_flag = p.recvline().strip().decode()
+            flag_padding += 1
+
+        flag_padding -= 2
+        block_size = len(tmp_flag) - len(encrypted_flag)
+        tmp_flag = None
+
+        pattern = b''
+        encrypted_pattern = ''
+
+        while (len(encrypted_pattern) < (len(encrypted_flag) * 2)):
+            pattern += (b'0' * 16)
+            p.sendlineafter(b'Choice? ', b'5')
+            p.sendlineafter(b'Data? ', pattern.hex().encode())
+            p.recvuntil(b'Result hex: ')
+            encrypted_pattern = p.recvline().strip().decode()
+
+        encrypted_pattern_size = len(encrypted_pattern) - len(encrypted_flag)
+
+        pattern = pattern[:-1]
+        while len(pattern) - flag_padding > 0:
+            p.sendlineafter(b'Choice? ', b'5')
+            p.sendlineafter(b'Data? ', pattern.hex().encode())
+            p.recvuntil(b'Result hex: ')
+            encrypted_flag = p.recvline().strip().decode()
+            tmp_flag = encrypted_flag[0:encrypted_pattern_size]
+
+            for n in range(0x21, 0x80): # range(33, 128):
+                ch = bytes([n])
+
+                p.sendlineafter(b'Choice? ', b'5')
+                p.sendlineafter(b'Data? ', (pattern + final_result + ch).hex().encode())
+                p.recvuntil(b'Result hex: ')
+                encrypted_pattern = p.recvline().strip().decode()
+                encrypted_pattern = encrypted_pattern[0:encrypted_pattern_size]
+
+                if encrypted_pattern == tmp_flag:
+                    final_result += ch
+                    break
+
+            pattern = pattern[:-1]
+
+        p.close()
+        p.wait_for_close()
+
+        print(f'Final result: {final_result.decode()}')
+    finally:
+        p.close()
+
 if __name__ == "__main__":
     print("Select decode type")
     print("1. Random text")
     print("2. Suffix")
     print("3. Preffix")
+    print("4. Preffix in hex")
     decode_type = int(input("Choice: "))
     start_index = 0 # int(input("Select start index of flag: "))
     size = 50 # int(input("Select size of the flag: "))
@@ -171,6 +241,8 @@ if __name__ == "__main__":
         decode_suffix(start_index, size)
     elif decode_type == 3:
         decode_preffix()
+    elif decode_type == 4:
+        decode_preffix_in_hex()
     else:
         print("Incorrect type. Exiting...")
 

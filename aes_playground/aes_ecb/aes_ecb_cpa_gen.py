@@ -16,6 +16,7 @@ while True:
     print("2. Encrypt part of flag")
     print("3. Encrypt tail end of the flag")
     print("4. Add prefix to the flag")
+    print("5. Add prefix in hex")
     print("Other value to exit")
 
     if (choise := int(input("Choice? "))) == 1:
@@ -29,6 +30,8 @@ while True:
         pt = flag[-length:]
     elif choise == 4:
         pt = input("Data? ").strip().encode() + flag
+    elif choise == 5:
+        pt = bytes.fromhex(input("Data? ").strip()) + flag
     else:
         break
 
